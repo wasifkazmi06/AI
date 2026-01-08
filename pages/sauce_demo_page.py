@@ -6,11 +6,10 @@ Provides locators and reusable actions for logging in and verifying inventory.
 class SauceDemoPage:
     def __init__(self, page):
         self.page = page
-
         # Locators
-        self.username_input = page.locator('#user-name')
-        self.password_input = page.locator('#password')
-        self.login_button = page.locator('#login-button')
+        self.username_input = page.locator("#user-name")
+        self.password_input = page.locator("#password")
+        self.login_button = page.locator("#login-button")
         self.inventory_list = page.locator('.inventory_list')
         self.error_container = page.locator('[data-test="error"]')
 

@@ -1,5 +1,7 @@
 import sys
 import pathlib
+import os
+import time
 
 # Ensure project root is on sys.path so imports like `pages.*` resolve when pytest
 # imports test modules during collection. This is intentionally early in the file.
@@ -10,7 +12,8 @@ if str(ROOT) not in sys.path:
 import pytest
 from playwright.sync_api import Page, expect, sync_playwright, Browser, BrowserContext
 from typing import Generator
-from config import urls as urls_config, test_data as test_data_config
+from config import urls as urls_config 
+from testdata import test_data as test_data_config
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
@@ -72,16 +75,44 @@ def browser(requested_browser_name: str) -> Generator[Browser, None, None]:
     browser.close()
     playwright.stop()
 
+@pytest.hookimpl(tryfirst=True, hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    # Hook to get the test result and attach it to the request.node
+    outcome = yield
+    report = outcome.get_result()
+    setattr(item, "rep_" + report.when, report)
+
 
 @pytest.fixture(scope="function")
-def context(browser: Browser) -> Generator[BrowserContext, None, None]:
+def context(request, browser: Browser) -> Generator[BrowserContext, None, None]:
+    # Create a new browser context
     context = browser.new_context(
         viewport={
             "width": 1020,
             "height": 720
         }
     )
+
+    # Start tracing before each test
+    context.tracing.start(
+        screenshots=True,
+        snapshots=True,
+        sources=True
+    )
+
     yield context
+
+    # Check if the test failed and save the trace
+    if hasattr(request.node, "rep_call") and request.node.rep_call.failed:
+        test_name = request.node.name  # Get the test function name
+        timestamp = time.strftime("%Y%m%d-%H%M%S")  # Generate a timestamp
+        trace_file = f"reports/traces/trace-{test_name}-{timestamp}.zip"
+        context.tracing.stop(path=trace_file)  # Save the trace file directly
+        print(f"Trace saved to {trace_file}")
+    else:
+        context.tracing.stop()
+
+    # Close the context
     context.close()
 
 

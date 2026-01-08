@@ -2,8 +2,8 @@ import requests
 import mysql.connector
 from typing import Dict, Optional, List, Tuple
 from mysql.connector import Error
-
-from config import test_data, urls
+from testdata import test_data
+from config import urls
 
 class ApiUtils:
     @staticmethod
