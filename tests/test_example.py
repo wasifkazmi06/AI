@@ -7,6 +7,7 @@ from pages.base_page import LazyPayPage
 @allure.feature('Authentication')
 @allure.severity(allure.severity_level.BLOCKER)
 @allure.title('User can login with OTP verification')
+@pytest.mark.run(order=1)
 def test_lazypay_login(page, url, test_data_value):
     with allure.step("Initialize LazyPay page"):
         lazy_pay = LazyPayPage(page)

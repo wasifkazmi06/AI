@@ -7,15 +7,20 @@ A Playwright-based test automation framework for LazyPay web application using P
 ├── config/                 # Configuration files
 │   ├── __init__.py        # Config module initialization
 │   ├── urls.py            # URL configurations
+│   └── yml/               # YAML files for dynamic test data
+├── testdata/               # Test data files
+│   ├── __init__.py        # Test data module initialization
 │   └── test_data.py       # Test data and constants
 ├── pages/                  # Page Object Models
 │   ├── __init__.py
 │   └── base_page.py       # Base page with common elements
 ├── tests/                  # Test files
+│   ├── auth/              # Authentication-related tests
 │   └── test_example.py    # Example test cases
 ├── utils/                  # Utility functions
 │   ├── __init__.py
-│   └── api_utils.py       # API and database utilities
+│   ├── api_utils.py       # API and database utilities
+│   └── yaml_reader.py     # YAML reader utility
 ├── conftest.py            # pytest configurations
 └── requirements.txt       # Project dependencies
 ```
@@ -47,6 +52,13 @@ playwright install
 
 ## Configuration
 
+### YAML Configuration
+Dynamic test data is stored in YAML files under `config/yml/`. Use the `utils.yaml_reader.read_yaml` utility to load YAML files. Example:
+```python
+from utils.yaml_reader import read_yaml
+messages = read_yaml('messages.yml')
+```
+
 ### URL Configuration
 Update base URLs and endpoints in `config/urls.py`:
 ```python
@@ -61,17 +73,6 @@ TEST_MOBILE_NUMBER = "your_test_number"
 TENANT_ID = "your_tenant_id"
 ```
 
-### Database Configuration
-Update database credentials in `config/urls.py`:
-```python
-DB_CONFIG = {
-    'host': 'your_host_name',
-    'database': 'your_database_name',
-    'user': 'your_username',
-    'password': 'your_password'
-}
-```
-
 ## Running Tests
 
 ### Run all tests:
@@ -81,7 +82,7 @@ pytest
 
 ### Run specific test file:
 ```bash
-pytest tests/test_example.py
+pytest tests/auth/test_sauce_login.py
 ```
 
 ### Run tests with verbose output:
@@ -127,20 +128,6 @@ The `--browser-name` option is case-insensitive and supports the following value
 
 If no browser is specified, the framework defaults to `chromium`. Ensure the required browser is installed via Playwright before running tests.
 
-Notes:
-- `chrome` and `msedge` use Playwright's Chromium engine but launch the installed Chrome or Edge browser via the `channel` option; those channels must be installed on the host machine.
-- If you get channel-related errors try `chromium` or install the corresponding browser.
-
-If you want an individual test to request a specific browser regardless of the CLI default, tests can parametrize the `browser_name` fixture indirectly. Example (already used by `tests/test_sauce_login.py`):
-
-```python
-import pytest
-
-@pytest.mark.parametrize("browser_name", ["chrome"], indirect=True)
-def test_sauce_demo_login(page, url):
-    ...
-```
-
 ### Recommended local run (PowerShell)
 
 ```powershell
@@ -154,7 +141,7 @@ pip install -r requirements.txt
 python -m playwright install
 
 # Run the Sauce demo login test on Chrome
-pytest tests/test_sauce_login.py -q --browser-name=chrome
+pytest tests/auth/test_sauce_login.py -q --browser-name=chrome
 ```
 
 ## Framework Features
@@ -168,6 +155,10 @@ pytest tests/test_sauce_login.py -q --browser-name=chrome
 - API calls are centralized in `utils/api_utils.py`
 - Includes OTP fetching and business data retrieval
 - Database operations are handled with proper connection management
+
+### YAML Reader Utility
+- YAML files are stored in `config/yml/`
+- Use `utils.yaml_reader.read_yaml` to load YAML files dynamically
 
 ### Configuration Management
 - URL configurations in `config/urls.py`
