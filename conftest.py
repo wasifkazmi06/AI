@@ -17,6 +17,7 @@ from testdata import test_data as test_data_config
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
+    print("this is a interview test")
     """Add command-line option to select which browser to run tests with.
     Accept both `--browser-name` (preferred) and `--browser_name` (alias) to
      plugins (for example pytest-playwright) provide that option already and
