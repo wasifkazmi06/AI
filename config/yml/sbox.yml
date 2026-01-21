@@ -1,0 +1,17 @@
+url:
+  sauce_lab: "https://www.saucedemo.com/"
+  library_api: "http://216.10.245.166"
+  library_add_book: "${{library_api}}/Library/Addbook.php"
+  library_delete_book: "${{library_api}}/Library/DeleteBook.php"
+  library_get_book: "${{library_api}}/Library/GetBook.php"
+
+timeout:
+  default: 30000
+  animation: 1000
+
+database:
+  host: "localhost"
+  port: 5432
+  user: "root"
+  password: "root"
+  db_name: "test_db"

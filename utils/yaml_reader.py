@@ -22,3 +22,17 @@ class YMLReader:
                 return yaml.safe_load(yaml_file) or {}
         except yaml.YAMLError as e:
             raise ValueError(f"Error parsing YAML file '{file_name}': {e}")
+        
+    
+def load_config():
+    env = os.getenv("ENV", "sbox")
+    
+    print(f"Loading configuration for environment: {env}")
+    with open("config/yml/common.yml") as f:
+        config = yaml.safe_load(f)
+
+    with open(f"config/yml/{env}.yml") as f:
+        env_config = yaml.safe_load(f)
+
+    config.update(env_config)
+    return config
