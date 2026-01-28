@@ -20,10 +20,10 @@ from mcp.client.session import ClientSession
 
 
 os.environ[
-    "OPENAI_API_KEY"] = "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"
+    "OPENAI_API_KEY"] = "duummy_openai_api_key_for_demo_purposes"
 JIRA_URL = os.environ["JIRA_URL"] = "https://wasifkazmi06.atlassian.net"
 JIRA_USER_NAME = os.environ["JIRA_USER_NAME"] = "wasifkazmi06@gmail.com"
-JIRA_API_TOKEN = os.environ["JIRA_API_TOKEN"] = "ATATT3xFfGF0-aqvEF7kF4SIWUo1dvlTfW1mb6aNiRlvG-KHumFB0iFtFCeePCbtCvupSOnZae2ncWCFcWiUT5kLWQKCO-jIhaY9mOQkMj0_d3Vb19hk4ivTFcjbxRuZfikWat_lFm5DX0KX0On9RcGT3Kh1DZ-TlnRSV1RALR6PO4cxy0_qa9U=8C262CC6"
+JIRA_API_TOKEN = os.environ["JIRA_API_TOKEN"] = "dummy_jira_api_token_for_demo_purposes"
 JIRA_PROJECT_FILTER = os.environ["JIRA_PROJECT_FILTER"] = "AIDemo"
 
 
@@ -292,6 +292,7 @@ def jira_search_recent_bugs(project_key: str, max_results: int = 10):
 
     response.raise_for_status()
     return response.json()
+
 
 asyncio.run(jira_playwright_tool_agent())
 
