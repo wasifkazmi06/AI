@@ -1,7 +1,9 @@
 import asyncio
 import json
 import os
-
+import requests
+import uuid
+from requests.auth import HTTPBasicAuth
 from autogen_agentchat.agents import AssistantAgent, UserProxyAgent
 from autogen_agentchat.ui import Console
 from autogen_core import Image
@@ -10,10 +12,20 @@ from autogen_agentchat.messages import MultiModalMessage
 from autogen_agentchat.conditions import MaxMessageTermination, TextMentionTermination
 from autogen_agentchat.teams import RoundRobinGroupChat, SelectorGroupChat
 from autogen_ext.agents.web_surfer import MultimodalWebSurfer
-from autogen_ext.tools.mcp import StdioServerParams, mcp_server_tools
+from autogen_ext.tools.mcp import StdioServerParams, mcp_server_tools, MCPToolAdapter
+from autogen_core.tools import FunctionTool
+from mcp.client.stdio import stdio_client
+from mcp.client.session import ClientSession
+#from autogen_ext.tools.mcp import MCPToolAdapter
+
 
 os.environ[
-    "OPENAI_API_KEY"] = "dummyKey"
+    "OPENAI_API_KEY"] = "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"
+JIRA_URL = os.environ["JIRA_URL"] = "https://wasifkazmi06.atlassian.net"
+JIRA_USER_NAME = os.environ["JIRA_USER_NAME"] = "wasifkazmi06@gmail.com"
+JIRA_API_TOKEN = os.environ["JIRA_API_TOKEN"] = "ATATT3xFfGF0-aqvEF7kF4SIWUo1dvlTfW1mb6aNiRlvG-KHumFB0iFtFCeePCbtCvupSOnZae2ncWCFcWiUT5kLWQKCO-jIhaY9mOQkMj0_d3Vb19hk4ivTFcjbxRuZfikWat_lFm5DX0KX0On9RcGT3Kh1DZ-TlnRSV1RALR6PO4cxy0_qa9U=8C262CC6"
+JIRA_PROJECT_FILTER = os.environ["JIRA_PROJECT_FILTER"] = "AIDemo"
+
 
 async def single_agent():
 
@@ -126,5 +138,160 @@ async def mcp_server_tool_agent():
 
     await model_client.close()
 
-asyncio.run(mcp_server_tool_agent())
+async def jira_playwright_tool_agent():
+
+    model_client = OpenAIChatCompletionClient(model="gpt-4o")
+
+    # ------------------------------------------------------------------
+    # Jira MCP params
+    # ------------------------------------------------------------------
+    jira_server_params = StdioServerParams(
+        command="docker",
+        args=[
+            "run", "-i", "--rm",
+            "-e", f"JIRA_URL={os.environ['JIRA_URL']}",
+            "-e", f"JIRA_USER_NAME={os.environ['JIRA_USER_NAME']}",
+            "-e", f"JIRA_API_TOKEN={os.environ['JIRA_API_TOKEN']}",
+            "-e", f"JIRA_PROJECT_FILTER={os.environ['JIRA_PROJECT_FILTER']}",
+            "ghcr.io/sooperset/mcp-atlassian:latest",
+        ],
+        read_timeout_seconds=90.0,
+    )
+
+    # ------------------------------------------------------------------
+    # Playwright MCP params
+    # ------------------------------------------------------------------
+    playwright_profile_dir = f"/tmp/playwright-mcp-{uuid.uuid4()}"
+
+    playwright_server_params = StdioServerParams(
+        command="npx",
+        args=["@playwright/mcp@latest"],
+        env={
+            "PLAYWRIGHT_HEADLESS": "false",
+            "PLAYWRIGHT_SLOWMO": "1000",
+            "PLAYWRIGHT_USER_DATA_DIR": playwright_profile_dir,
+        },
+        read_timeout_seconds=120.0,
+    )
+
+    # ------------------------------------------------------------------
+    # START MCP SESSIONS
+    # ------------------------------------------------------------------
+    async with stdio_client(jira_server_params) as (jira_read, jira_write), stdio_client(playwright_server_params) as (pw_read, pw_write):
+
+        async with ClientSession(jira_read, jira_write) as jira_session, ClientSession(pw_read, pw_write) as playwright_session:
+
+            # Handshake
+            await jira_session.initialize()
+            await playwright_session.initialize()
+
+            # Fetch MCP tools
+            jira_mcp_tools = await jira_session.list_tools()
+            playwright_mcp_tools = await playwright_session.list_tools()
+
+            # Adapt MCP tools for AutoGen
+            jira_tools = [MCPToolAdapter(tool, jira_session) for tool in jira_mcp_tools]
+            playwright_tools = [MCPToolAdapter(tool, playwright_session) for tool in playwright_mcp_tools]
+
+            # ------------------------------------------------------------------
+            # Agents
+            # ------------------------------------------------------------------
+            bug_analyst = AssistantAgent(
+                name="BugAnalyst",
+                model_client=model_client,
+                tools=jira_tools,
+                system_message="""
+You are a Bug Analyst specializing in Jira defect analysis.
+
+Steps:
+1. Query recent bugs from AID project
+2. Identify patterns
+3. Produce a detailed smoke test user flow
+
+Finish with:
+HANDOFF TO AUTOMATION
+"""
+            )
+
+            automation_analyst = AssistantAgent(
+                name="AutomationAgent",
+                model_client=model_client,
+                tools=playwright_tools,
+                system_message="""
+You are a Playwright automation expert using MCP tools.
+
+MANDATORY RULES:
+- ALWAYS call browser_navigate before any action
+- After EVERY navigation or DOM update:
+  call browser_snapshot
+- NEVER reuse old element refs
+- If a ref fails → snapshot again
+
+Execution:
+- Headed mode
+- Use browser_wait_for for stability
+- Take screenshots
+- Execute steps sequentially
+
+Finish with:
+TESTING COMPLETE
+"""
+            )
+
+            termination = (
+                TextMentionTermination("TESTING COMPLETE")
+                | MaxMessageTermination(max_messages=15)
+            )
+
+            team = RoundRobinGroupChat(
+                participants=[bug_analyst, automation_analyst],
+                termination_condition=termination,
+            )
+
+            await Console(
+                team.run_stream(
+                    task=(
+                        "BugAnalyst: "
+                        "Fetch recent bugs from AID project and design a smoke test.\n\n"
+                        "AutomationAgent: "
+                        "Automate and execute the flow using Playwright MCP."
+                    )
+                )
+            )
+
+auth = HTTPBasicAuth(os.environ['JIRA_USER_NAME'], os.environ['JIRA_API_TOKEN'])
+HEADERS = {
+        "Accept": "application/json",
+        "Content-Type": "application/json",
+    }  
+
+def jira_search_recent_bugs(project_key: str, max_results: int = 10):
+    """
+    Fetch recent bugs from Jira using JQL
+    """
+    jql = f'project = "{project_key}" AND issuetype = Bug ORDER BY created DESC'
+
+    response = requests.get(
+        f"{JIRA_URL}/rest/api/3/search/jql",
+        headers=HEADERS,
+        auth=auth,
+        params={
+            "jql": jql,
+            "fields": [
+                "key",
+                "summary",
+                "description",
+                "status",
+                "priority",
+                "created"
+                ],
+            "maxResults": max_results,
+        },
+        timeout=20,
+    )
+
+    response.raise_for_status()
+    return response.json()
+
+asyncio.run(jira_playwright_tool_agent())
 

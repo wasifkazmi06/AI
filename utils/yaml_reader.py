@@ -25,7 +25,7 @@ class YMLReader:
         
     
 def load_config():
-    env = os.getenv("ENV", "sbox")
+    env = os.getenv("ENV", "dev")
     
     print(f"Loading configuration for environment: {env}")
     with open("config/yml/common.yml") as f:
