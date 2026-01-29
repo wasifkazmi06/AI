@@ -2,10 +2,8 @@ from autogen_ext.tools.mcp import StdioServerParams, McpWorkbench
 
 class McpConfig:
     
-    def __init__(self):
-        pass
-    
-    def get_mysql_workbench(self):
+    @staticmethod
+    def get_mysql_workbench():
         my_sql_server_params = StdioServerParams(
                                     command= "uvx",
                                     args = [
@@ -23,7 +21,8 @@ class McpConfig:
                                 )
         return McpWorkbench(server_params=my_sql_server_params)
     
-    def get_rest_api_workbench(self):
+    @staticmethod
+    def get_rest_api_workbench():
         rest_api_server_params = StdioServerParams(
                                     command= "npx",
                                     args = [
@@ -37,7 +36,8 @@ class McpConfig:
                                     )
         return McpWorkbench(server_params=rest_api_server_params)
     
-    def get_excel_workbench(self):
+    @staticmethod
+    def get_excel_workbench():
         excel_server_params = StdioServerParams(
                                     command= "npx",
                                     args = [
@@ -50,14 +50,14 @@ class McpConfig:
                                 )
         return McpWorkbench(server_params=excel_server_params)
     
-    def get_file_system_workbench(self):
+    @staticmethod
+    def get_file_system_workbench():
         file_system_server_params = StdioServerParams(
                                     command= "npx",
                                     args = [
                                         "-y",
                                         "@modelcontextprotocol/server-filesystem",
-                                        "/Users/qualibar/Documents/Workspace/AI",
-                                        "/Users/qualibar/Documents/Workspace/CypressTypescript"
+                                        "/Users/qualibar/Documents/Workspace/AI"
                                     ],
                                     read_timeout_seconds=60
                                 )
